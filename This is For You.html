@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Sana Ijaz: Lyubov Moya</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Nunito:wght@400;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --font-display: 'Fredoka', sans-serif;
+            --font-body: 'Nunito', sans-serif;
+            --font-script: 'Dancing Script', cursive;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: #fdf2f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .font-display { font-family: var(--font-display); }
+        .font-body { font-family: var(--font-body); }
+        .font-script { font-family: var(--font-script); }
+
+        /* Slide Styles */
+        .slide-container {
+            width: 100%;
+            max-width: 1024px;
+            height: 680px;
+            background-color: white;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.25);
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border: 4px solid #fbcfe8;
+            overflow: hidden;
+        }
+
+        .slide-container.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-image: linear-gradient(to right top, #ec4899, #db2777);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(236, 72, 153, 0.4);
+        }
+        .btn-primary:active { transform: translateY(1px); }
+
+        /* Game Grid */
+        .tile-cell {
+            width: 100px; height: 100px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5rem; color: #ec4899; position: relative;
+        }
+        .tile-cell:hover { transform: scale(1.2); color: #db2777; }
+
+        #center-cell {
+            width: 100px; height: 100px;
+            border-radius: 1.5rem;
+            display: flex; align-items: center; justify-content: center;
+            background-color: white;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+            color: #ec4899; cursor: default; font-size: 1.5rem;
+            transition: all 0.5s ease;
+        }
+
+        .tile-cell.revealed {
+            transform: scale(1.1); pointer-events: none;
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1.1); opacity: 1; } }
+        
+        #center-cell.unlocked {
+            background-color: #ec4899; color: white;
+            box-shadow: 0 20px 25px -5px rgba(236, 72, 153, 0.4);
+            transform: scale(1.1); cursor: pointer;
+        }
+
+        /* Runaway Button */
+        /* Important: Uses absolute positioning within the relative container on slide 5 */
+        .btn-no { position: absolute; transition: top 0.1s ease-out, left 0.1s ease-out; }
+
+        /* Effects */
+        @keyframes snowfall { 0% { transform: translateY(-10vh); opacity: 0; } 50% { opacity: 1; } 100% { transform: translateY(100vh); opacity: 0.5; } }
+        .snowflake { position: absolute; color: #f9a8d4; animation: snowfall linear infinite; pointer-events: none; }
+        
+        @keyframes sparkle-anim { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+        .grid-sparkle {
+            position: absolute; width: 10px; height: 10px; background: gold; border-radius: 50%; pointer-events: none; animation: sparkle-anim 0.6s ease-out forwards;
+        }
+
+        /* Input Range */
+        input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: #EC4899; border-radius: 50%; cursor: pointer; }
+        input[type=range] { -webkit-appearance: none; appearance: none; --range-progress: 0%; background: linear-gradient(to right, #EC4899 0%, #EC4899 var(--range-progress), #FBCFE8 var(--range-progress), #FBCFE8 100%); border-radius: 8px; height: 8px; outline: none; }
+        
+        @media (max-width: 640px) {
+            .slide-container { min-height: 90vh; height: auto; }
+            .tile-cell, #center-cell { width: 70px; height: 70px; font-size: 1.8rem; }
+            #gameGrid { gap: 0.25rem; }
+        }
+    </style>
+</head>
+<body>
+    
+    <script src="https://www.youtube.com/iframe_api"></script>
+
+    <div id="youtube-player" style="position: absolute; top: -100px; left: -100px; width: 1px; height: 1px; opacity: 0;"></div>
+
+    <div id="slide1" class="slide-container active">
+        <h1 class="text-6xl font-display font-bold text-pink-600 mb-2 tracking-wide">For Sana Ijaz</h1>
+        <h2 class="text-4xl font-body text-pink-500 mb-8">Lyubov Moya ✨❤️</h2>
+        
+        <div class="relative w-48 h-48 mb-8">
+            <i class="fa-solid fa-heart text-pink-400 text-[10rem] absolute top-0 left-0 animate-pulse opacity-80"></i>
+            <i class="fa-solid fa-heart text-pink-600 text-6xl absolute top-1/2 left-1/2 -mt-7 -ml-6 transform hover:scale-110 transition duration-300"></i>
+        </div>
+
+        <p class="text-2xl text-gray-600 mb-6 font-body">I made a mistake, and I am truly sorry.</p>
+        <p class="text-5xl font-display font-bold text-red-500 mb-10 tracking-wider">PLEASE FORGIVE ME</p>
+        
+        <button type="button" onclick="showSlide('slide2')" class="btn-primary text-white font-bold py-3 px-10 rounded-full text-xl shadow-lg relative z-50">
+            Find Out Why &rarr;
+        </button>
+    </div>
+
+    <div id="slide2" class="slide-container">
+        <h2 class="text-4xl font-display font-bold text-pink-400 mb-10 text-center">Open the Hearts to Unlock My Message ♥</h2>
+        
+        <div id="gameGrid" class="grid grid-cols-3 gap-6 mb-10 p-4 relative">
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            
+            <div id="center-cell">
+                <i class="fa-solid fa-lock text-3xl"></i>
+            </div>
+
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+            <div class="tile-cell font-display font-bold" onclick="revealTile(this, event)">?</div>
+        </div>
+
+        <button id="gameNextBtn" onclick="showSlide('slide3')" class="btn-primary text-white font-bold py-3 px-8 rounded-full text-lg opacity-50 cursor-not-allowed" disabled>
+            Read the Letter &rarr;
+        </button>
+    </div>
+
+    <div id="slide3" class="slide-container">
+        <h2 class="text-5xl font-script text-pink-600 mb-6">An Open Letter</h2>
+        <div class="w-full max-w-2xl bg-white p-10 shadow-2xl rounded-lg border-l-8 border-pink-400 relative transform -rotate-1">
+            <div class="absolute -top-6 -right-6 w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center shadow-md transform rotate-12 text-3xl">💌</div>
+            <p class="text-2xl font-body font-bold text-pink-500 mb-4">My Dearest Sana,</p>
+            <p class="text-lg font-body text-gray-600 leading-relaxed mb-4">
+                I messed up, and I'm really sorry. Seeing you upset is the worst nightmare for me. You mean everything to me.
+            </p>
+            <p class="text-lg font-body text-gray-600 leading-relaxed mb-6">
+                Every moment with you is special, and I never want to lose  you. You are the most beautiful girl I need you so much 
+            </p>
+            <p class="text-2xl font-script text-gray-800 text-right mt-8">
+                With all my love,<br>
+                <span class="text-pink-600">Your Haseeb ♥</span>
+            </p>
+        </div>
+        <button onclick="showSlide('slide4')" class="btn-primary text-white font-bold py-3 px-8 rounded-full text-lg mt-10">
+            Play Our Songs &rarr;
+        </button>
+    </div>
+
+    <div id="slide4" class="slide-container">
+        <h2 class="text-4xl font-display font-bold text-pink-600 mb-6">Full Songs For You</h2>
+        <div class="player-ui w-full max-w-sm p-6 bg-white rounded-3xl shadow-2xl border-4 border-pink-100 relative overflow-hidden">
+            <div class="relative z-10">
+                <img id="songImage" src="uploaded:image_d0f9ea.png" alt="Album Art" class="w-48 h-48 mx-auto mb-4 rounded-2xl object-cover shadow-lg border-4 border-white transform hover:scale-105 transition duration-500" onerror="this.onerror=null; this.src='https://placehold.co/200x200/FBCFE8/EC4899?text=Music'">
+                <div class="mb-4 text-center">
+                    <p class="text-xs font-bold text-pink-500 tracking-widest uppercase mb-1">♪ <span id="playerStatus">LOADING...</span> ♪</p>
+                    <h3 id="songTitle" class="text-xl font-bold text-gray-800 leading-tight">Song Title</h3>
+                    <p id="playerInstruction" class="text-sm text-red-500 font-bold mt-2">
+                        **Please wait while the player loads, then click Play.**
+                    </p>
+                </div>
+                <div class="mb-4">
+                    <div class="flex justify-between text-xs text-gray-500 mb-1 font-mono">
+                        <span id="currentTime">0:00</span>
+                        <span id="totalTime">0:00</span>
+                    </div>
+                    <input type="range" min="0" value="0" max="100" step="1" id="musicProgressBar" oninput="seekMusic(this.value)" class="w-full h-1.5 bg-pink-200 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div class="flex justify-center items-center space-x-6">
+                    <button onclick="prevSong()" class="text-pink-400 hover:text-pink-600 text-2xl transition transform hover:scale-110"><i class="fa-solid fa-backward-step"></i></button>
+                    <button onclick="togglePlayPause()" class="w-14 h-14 bg-pink-500 text-white rounded-full shadow-lg hover:bg-pink-600 transition transform hover:scale-110 flex items-center justify-center text-xl">
+                        <i id="playPauseIcon" class="fa-solid fa-play pl-1"></i>
+                    </button>
+                    <button onclick="nextSong()" class="text-pink-400 hover:text-pink-600 text-2xl transition transform hover:scale-110"><i class="fa-solid fa-forward-step"></i></button>
+                </div>
+            </div>
+        </div>
+        <p class="text-sm text-gray-500 mt-4 italic">
+            **Music played via full YouTube videos.**
+        </p>
+        <button onclick="showSlide('slide5')" class="btn-primary text-white font-bold py-3 px-8 rounded-full text-lg mt-4">
+            Final Question &rarr;
+        </button>
+    </div>
+
+    <div id="slide5" class="slide-container">
+        <h1 class="text-5xl font-display font-bold text-pink-600 mb-16 text-center leading-tight">
+            Will You Forgive Me,<br>Sana Ijaz?
+        </h1>
+        <div class="relative flex justify-center items-center w-full h-40 max-w-lg">
+            <button class="btn-primary btn-yes text-white font-bold py-4 px-12 rounded-full text-2xl shadow-xl transition-all hover:scale-110 z-20" onclick="showSlide('slide6')">
+                YES, I Forgive You!
+            </button>
+            <button id="noBtn" class="btn-no bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-12 rounded-full text-2xl shadow-xl z-10" onmouseover="moveButton()" onclick="moveButton()">
+                NO
+            </button>
+        </div>
+        <p class="text-gray-400 mt-20 italic">Hint: Try to click 'NO'... (Spoiler: You can't!)</p>
+    </div>
+    
+    <div id="slide6" class="slide-container bg-white relative overflow-hidden">
+        <div id="effectsContainer" class="absolute inset-0 pointer-events-none"></div>
+        <div id="fireworksLeft" class="absolute bottom-0 left-0 w-full h-full pointer-events-none"></div>
+        <div id="fireworksRight" class="absolute bottom-0 right-0 w-full h-full pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col items-center justify-center h-full text-center p-6">
+            <div class="w-full max-w-3xl bg-white/90 backdrop-blur-md p-8 rounded-3xl shadow-2xl border-4 border-pink-200 relative">
+                <h1 class="text-6xl font-script text-pink-600 mb-2 animate-bounce">YAYYYY! 🎉</h1>
+                <div class="flex justify-center mb-6">
+                    <img src="uploaded:image_d0ef77.png" alt="Happy Pookie" class="h-40 object-contain drop-shadow-md transform hover:scale-110 transition">
+                </div>
+                <p class="text-2xl text-gray-700 mb-4 font-body font-bold leading-snug">
+                    mjy pta ha na meri bndi itni cute ha itni achi ha gusa b ni krdi pookie pookie ha 😘💕
+                </p>
+                <p class="text-xl text-gray-600 mb-2 font-body">
+                    bachw i am sorry and i will not do anything like this 🥺
+                </p>
+                <p class="text-2xl text-pink-600 font-display font-bold">
+                    meri pyari biwi meri cute biwi 🌹💖💍
+                </p>
+            </div>
+            <button onclick="showSlide('slide1');" class="mt-8 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-full text-lg shadow-lg transition transform hover:scale-105">
+                Start Over ↺
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- YOUTUBE CONFIGURATION (FULL SONGS RESTORED) ---
+        // Setting startTime to 0 and endTime to 999 to play the full track.
+        const SONG_DATA = [
+            {
+                title: "Dil Ka Jo Haal Hai",
+                image: "uploaded:image_dc3d5f.png", 
+                videoId: "10rE1X3YF_4", 
+                startTime: 0,         
+                endTime: 999            // Full song
+            },
+            {
+                title: "If The World Was Ending",
+                image: "http://googleusercontent.com/image_generation_content/0",  // Placeholder for image
+                videoId: "Q-d8g-bQ2J8", 
+                startTime: 0,         
+                endTime: 999            // Full song
+            },
+            {
+                title: "Dil Cheez Tujhe Dedi",
+                image: "uploaded:image_dc3921.png", 
+                videoId: "eR9hNq8L6x8", 
+                startTime: 0,         
+                endTime: 999            // Full song
+            }
+        ];
+
+        let player;
+        let currentSongIndex = 0;
+        let updateInterval;
+        let currentSongDuration = 0; // Stores the actual total duration of the current song
+
+        // 3. YOUTUBE PLAYER INITIALIZATION
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('youtube-player', {
+                height: '1',
+                width: '1',
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+
+        function onPlayerReady(event) {
+            console.log("YouTube Player Ready");
+            // Load the first song when ready
+            loadSong(currentSongIndex);
+            document.getElementById('playerInstruction').textContent = 'Ready! Click Play to start.';
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data == YT.PlayerState.PLAYING) {
+                document.getElementById('playerStatus').textContent = 'PLAYING';
+                document.getElementById('playPauseIcon').classList.replace('fa-play', 'fa-pause');
+                
+                // Set the total time only once when playback starts and duration is available
+                if (currentSongDuration === 0) {
+                    currentSongDuration = player.getDuration();
+                    document.getElementById('totalTime').textContent = formatTime(currentSongDuration);
+                    document.getElementById('musicProgressBar').max = currentSongDuration;
+                }
+
+                clearInterval(updateInterval);
+                updateInterval = setInterval(() => {
+                    updateProgressBar(player.getCurrentTime());
+                }, 500);
+
+            } else if (event.data == YT.PlayerState.PAUSED || event.data == YT.PlayerState.ENDED) {
+                document.getElementById('playerStatus').textContent = (event.data == YT.PlayerState.ENDED) ? 'ENDED' : 'PAUSED';
+                document.getElementById('playPauseIcon').classList.replace('fa-pause', 'fa-play');
+                clearInterval(updateInterval);
+            }
+        }
+        
+        // --- MUSIC LOGIC ---
+
+        function loadSong(index) {
+            const song = SONG_DATA[index];
+            document.getElementById('songTitle').textContent = song.title;
+            document.getElementById('songImage').src = song.image;
+            
+            // Reset player UI
+            document.getElementById('currentTime').textContent = '0:00';
+            document.getElementById('totalTime').textContent = '...';
+            document.getElementById('musicProgressBar').value = 0;
+            document.getElementById('musicProgressBar').max = 100; // Reset to a safe value
+            document.getElementById('musicProgressBar').style.setProperty('--range-progress', '0%');
+            currentSongDuration = 0; // Reset duration
+
+            // Load the video but do not auto-play
+            if (player && player.loadVideoById) {
+                player.loadVideoById({
+                    'videoId': song.videoId,
+                    // For full song, only startSeconds is strictly necessary, but using them for future proofing.
+                    'startSeconds': song.startTime,
+                    'endSeconds': song.endTime, 
+                    'suggestedQuality': 'small'
+                });
+            }
+        }
+
+        function formatTime(seconds) {
+            seconds = Math.max(0, seconds); // Ensure non-negative
+            const minutes = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function updateProgressBar(seconds) {
+            const percentage = (seconds / currentSongDuration) * 100;
+            
+            document.getElementById('currentTime').textContent = formatTime(seconds);
+            document.getElementById('musicProgressBar').value = seconds;
+            document.getElementById('musicProgressBar').style.setProperty('--range-progress', `${percentage}%`);
+        }
+
+        function togglePlayPause() {
+            if (!player) return;
+            const state = player.getPlayerState();
+            if (state == YT.PlayerState.PLAYING) {
+                player.pauseVideo();
+            } else {
+                player.playVideo();
+            }
+        }
+
+        function nextSong() {
+            pauseAudio();
+            currentSongIndex = (currentSongIndex + 1) % SONG_DATA.length;
+            loadSong(currentSongIndex);
+            // Autoplay the next song (may be blocked by browser)
+            setTimeout(() => { if (player) player.playVideo(); }, 1000); 
+        }
+
+        function prevSong() {
+            pauseAudio();
+            currentSongIndex = (currentSongIndex - 1 + SONG_DATA.length) % SONG_DATA.length;
+            loadSong(currentSongIndex);
+            // Autoplay the previous song (may be blocked by browser)
+            setTimeout(() => { if (player) player.playVideo(); }, 1000);
+        }
+        
+        function pauseAudio() {
+            if (player) {
+                player.pauseVideo();
+            }
+        }
+
+        function seekMusic(value) {
+            if (!player) return;
+            const seekTime = parseFloat(value);
+            // Seek directly to the desired time
+            player.seekTo(seekTime, true); 
+            updateProgressBar(seekTime);
+        }
+
+        // --- NAVIGATION ---
+        function showSlide(slideId) {
+            if (document.getElementById('slide4').classList.contains('active')) {
+                pauseAudio();
+            }
+
+            document.querySelectorAll('.slide-container').forEach(slide => {
+                slide.classList.remove('active');
+            });
+            document.getElementById(slideId).classList.add('active');
+
+            if (slideId === 'slide6') startCelebration();
+        }
+
+        // --- GAME LOGIC (Slide 2) ---
+        let revealedCount = 0;
+        const totalTiles = 8;
+        const tileIcons = ['🌹', '💖', '💍', '✨', '🥺', '😘', '🙈', '💕'];
+        const tiles = [];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const grid = document.getElementById('gameGrid');
+            grid.querySelectorAll('.tile-cell').forEach((tile, index) => {
+                tile.dataset.icon = tileIcons[index];
+                tiles.push(tile);
+            });
+            
+            // Initial position for the NO button
+            const noBtn = document.getElementById('noBtn');
+            if (noBtn) {
+                noBtn.style.top = '70%'; 
+                noBtn.style.left = '50%'; 
+                noBtn.style.transform = 'translate(-50%, -50%)'; 
+            }
+        });
+
+        function revealTile(tile, event) {
+            if (tile.classList.contains('revealed')) return;
+
+            const sparkle = document.createElement('div');
+            sparkle.classList.add('grid-sparkle');
+            
+            // Get position relative to the grid item for the sparkle effect
+            const rect = tile.getBoundingClientRect();
+            const gridRect = document.getElementById('gameGrid').getBoundingClientRect();
+            
+            // Calculate position relative to the tile itself
+            const sparkleX = event.clientX - rect.left;
+            const sparkleY = event.clientY - rect.top;
+
+            sparkle.style.top = `${sparkleY}px`;
+            sparkle.style.left = `${sparkleX}px`;
+            tile.appendChild(sparkle);
+            setTimeout(() => sparkle.remove(), 600); 
+
+            tile.textContent = tile.dataset.icon;
+            tile.classList.add('revealed');
+            revealedCount++;
+
+            if (revealedCount === totalTiles) {
+                unlockCenter();
+            }
+        }
+
+        function unlockCenter() {
+            const centerCell = document.getElementById('center-cell');
+            const nextBtn = document.getElementById('gameNextBtn');
+            centerCell.innerHTML = '<i class="fa-solid fa-unlock text-3xl"></i>';
+            centerCell.classList.add('unlocked');
+            nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            nextBtn.disabled = false;
+        }
+
+        // --- RUNAWAY BUTTON LOGIC (Slide 5) ---
+        function moveButton() {
+            const btn = document.getElementById('noBtn');
+            const container = document.querySelector('#slide5 .relative');
+            
+            if (!container || !btn) return;
+
+            const containerRect = container.getBoundingClientRect();
+            const btnRect = btn.getBoundingClientRect();
+            
+            // Get button position relative to the container for movement calculation
+            const btnLeftInContainer = btn.offsetLeft;
+            const btnTopInContainer = btn.offsetTop;
+
+            const padding = 20;
+            const maxLeft = containerRect.width - btnRect.width - padding;
+            const maxTop = containerRect.height - btnRect.height - padding;
+
+            let newLeft, newTop;
+            
+            // Generate a position away from the current one
+            do {
+                newLeft = padding + Math.random() * maxLeft;
+                newTop = padding + Math.random() * maxTop;
+            } while (Math.abs(newLeft - btnLeftInContainer) < 100 || Math.abs(newTop - btnTopInContainer) < 50); // Ensure movement is noticeable
+
+            btn.style.left = `${newLeft}px`;
+            btn.style.top = `${newTop}px`;
+            btn.style.transform = 'none'; // Remove translation after initial setup
+        }
+
+        // --- CELEBRATION LOGIC (Slide 6) ---
+        function createSnowflake() {
+            const snowflake = document.createElement('div');
+            snowflake.classList.add('snowflake');
+            snowflake.innerHTML = ['💖', '✨', '💕', '💍', '😘'][Math.floor(Math.random() * 5)];
+            snowflake.style.left = `${Math.random() * 100}vw`;
+            snowflake.style.fontSize = `${12 + Math.random() * 18}px`;
+            snowflake.style.animationDuration = `${5 + Math.random() * 10}s`;
+            snowflake.style.animationDelay = `-${Math.random() * 5}s`;
+            document.getElementById('effectsContainer').appendChild(snowflake);
+            setTimeout(() => {
+                snowflake.remove();
+            }, 15000); 
+        }
+        
+        function startCelebration() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(createSnowflake, Math.random() * 3000);
+            }
+        }
+    </script>
+</body>
+</html>
